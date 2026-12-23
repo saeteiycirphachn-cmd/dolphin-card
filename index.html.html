@@ -1,0 +1,155 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixel Christmas tree</title>
+<meta name="claude:search" content="Cute pixel art Christmas and New Year card for INGSALANG. Tap the tree for stars, the top star for fireworks, the gifts for secret messages and the cat to make it jump. Has 8-bit music and a New Year countdown.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Mali:wght@500&display=swap" rel="stylesheet">
+<style>
+/* centered night-sky card: greeting, tree, message, countdown, music */
+:root{color-scheme:dark;--sky:#17204a;--snow:#f4f7ff;--gold:#ffd95a;--pink:#ff8fb8;--px:"Press Start 2P",ui-monospace,monospace;--th:"Mali",system-ui,sans-serif}
+html{background:var(--sky)}
+body{margin:0;min-height:100%;box-sizing:border-box;background:var(--sky);color:var(--snow);font-family:var(--px);display:flex;flex-direction:column;align-items:center;gap:12px;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));text-align:center}
+h1{margin:0;font-weight:400;font-size:clamp(18px,6vw,32px);line-height:1.6;color:var(--gold);text-shadow:3px 3px 0 #b83b6e}
+h1 span{display:block;color:var(--snow)}
+#tree{image-rendering:pixelated;width:min(100%,400px,48vh);aspect-ratio:1;cursor:pointer;touch-action:manipulation}
+#msg{margin:0;font-family:var(--th);font-size:17px;line-height:1.6;max-width:30ch;min-height:5em;color:var(--pink)}
+#count{font-size:10px;line-height:2}
+button{font:10px var(--px);background:var(--gold);color:var(--sky);border:0;padding:12px 16px;box-shadow:4px 4px 0 #b83b6e;cursor:pointer}
+button:focus-visible,#tree:focus-visible{outline:3px solid var(--snow);outline-offset:3px}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+</style>
+<h1>Happy New Year<span>INGSALANG</span></h1>
+<canvas id="tree" width="64" height="64" tabindex="0" role="button" aria-label="Pixel Christmas tree"></canvas>
+<p id="msg" aria-live="polite"></p>
+<div id="count"></div>
+<button id="music" type="button">♪ PLAY MUSIC</button>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script>
+const $=id=>document.getElementById(id);
+const c=$('tree'),x=c.getContext('2d'),fx=$('fx'),f=fx.getContext('2d');
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const r=(col,a,b,w=1,h=1)=>{x.fillStyle=col;x.fillRect(a,b,w,h)};
+const sets=[['#ff5d73','#ffd95a','#6fd6ff'],['#ff8fb8','#c9a0ff','#fff'],['#ffb347','#8dffb0','#ff5d73']];
+const colors=['#ffd95a','#ff8fb8','#6fd6ff','#8dffb0','#c9a0ff','#ff5d73'];
+let s=0,t=0,catX=-12,jump=0;
+const snow=Array.from({length:45},(_,i)=>({x:(i*29)%64,y:(i*17)%64,v:i%3?1:.5}));
+const lights=[[31,17],[35,21],[27,24],[33,27],[39,30],[24,32],[30,34],[36,38],[22,41],[41,42],[28,43],[34,47],[19,49],[44,49],[25,50],[39,52]];
+const gifts=[
+ {a:11,b:52,w:10,h:7,c:'#ff5d73',q:'#ffd95a',m:'ขอให้ปีใหม่นี้มีแต่รอยยิ้มนะ ♥',open:0},
+ {a:41,b:54,w:8,h:5,c:'#6fd6ff',q:'#fff',m:'ขอให้สุขภาพแข็งแรง กินอิ่ม นอนหลับ',open:0},
+ {a:50,b:50,w:8,h:9,c:'#c9a0ff',q:'#ff8fb8',m:'สิ่งที่หวังไว้ ขอให้สมหวังทุกอย่างเลย ✨',open:0}];
+function tier(top,h,half){for(let i=0;i<h;i++){const w=Math.round(2+(half-2)*i/(h-1));r('#3fbf6f',32-w,top+i,w*2);r('#2a9457',32+Math.floor(w/3),top+i,w-Math.floor(w/3));if(i==h-1)for(let k=32-w;k<32+w;k+=4)r('#2a9457',k,top+h,2)}}
+function gift(g){
+  const {a,b,w,h}=g,lift=g.open?5:0,m=a+(w>>1);
+  r(g.c,a,b,w,h);r(g.q,m-1,b,2,h);
+  if(g.open){r('#17204a',a+1,b,w-2,1);r('#ff5d73',m-2,b-3,2,1);r('#ff5d73',m+1,b-3,2,1);r('#ff5d73',m-2,b-2,5,1);r('#ff5d73',m-1,b-1,3,1)}
+  r(g.c,a-1,b-lift,w+2,2);r(g.q,m-1,b-lift,2,2);r(g.q,m-2,b-lift-2,2,2);r(g.q,m,b-lift-2,2,2);
+}
+function cat(){
+  const a=Math.round(catX),b=55-(jump?Math.round(Math.sin(jump/10*Math.PI)*10):0),o='#ffb347';
+  r(o,a,b+1,2,4);r(o,a+1,b+4,8,3);r(o,a+6,b+1,6,5);r(o,a+6,b,2,1);r(o,a+10,b,2,1);
+  r('#e8842a',a+3,b+4,1,2);r('#17204a',a+8,b+3);r('#17204a',a+10,b+3);r('#ff8fb8',a+9,b+4);
+  r('#ff3b55',a+7,b-1,4,2);r('#ff3b55',a+6,b-2,3,1);r('#fff',a+6,b+1,6,1);r('#fff',a+4,b-2,2,2);
+  const step=t%2;r(o,a+1+step,b+7,2,1);r(o,a+6-step,b+7,2,1);
+}
+function draw(){
+  x.clearRect(0,0,64,64);
+  r('#f4f7ff',2,59,60,3);r('#c8d4f5',6,62,52,2);
+  r('#8a5a3b',29,52,6,7);r('#6e442b',33,52,2,7);
+  tier(36,17,18);tier(25,15,14);tier(13,15,10);
+  const sc=t%4<2?'#ffd95a':'#fff0ae';r(sc,31,6,2,8);r(sc,28,9,8,2);r(sc,30,8,4,4);
+  r('#17204a',28,39,2,3);r('#17204a',35,39,2,3);r('#fff',28,39);r('#fff',35,39);
+  r('#ff8fb8',25,42,3,2);r('#ff8fb8',37,42,3,2);r('#17204a',31,43);r('#17204a',33,43);r('#17204a',32,44);
+  lights.forEach(([a,b],i)=>r(sets[s][(i+(t>>1))%3],a,b,2,2));
+  gifts.forEach(gift);cat();
+  snow.forEach(p=>r('#f4f7ff',p.x|0,p.y|0));
+}
+
+/* particles over the whole screen */
+let parts=[],running=false;
+function size(){fx.width=innerWidth;fx.height=innerHeight}
+size();addEventListener('resize',size);
+function add(px,py,n,kind,color,speed){
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=speed*(.3+Math.random()*.7);
+    parts.push({x:px,y:py,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(kind=='dot'?0:3),life:1,kind,color:color||colors[i%colors.length]})}
+  if(!running){running=true;requestAnimationFrame(step)}
+}
+const shapes={star:['00100','01110','11111','01110','01010'],heart:['01010','11111','11111','01110','00100'],dot:['11','11']};
+function step(){
+  f.clearRect(0,0,fx.width,fx.height);
+  parts=parts.filter(p=>p.life>0);
+  for(const p of parts){
+    p.x+=p.vx;p.y+=p.vy;p.vy+=p.kind=='dot'?.07:.18;p.vx*=.98;p.life-=.016;
+    f.globalAlpha=Math.max(0,Math.min(1,p.life*2));f.fillStyle=p.color;
+    shapes[p.kind].forEach((row,j)=>[...row].forEach((bit,i)=>{if(bit=='1')f.fillRect((p.x+i*4)|0,(p.y+j*4)|0,4,4)}));
+  }
+  if(parts.length)requestAnimationFrame(step);else running=false;
+}
+function fireworks(n=5){
+  for(let i=0;i<n;i++)setTimeout(()=>add(innerWidth*(.15+Math.random()*.7),innerHeight*(.1+Math.random()*.4),36,'dot',colors[Math.random()*colors.length|0],6),i*350);
+}
+
+/* typed message */
+let typer;
+function say(text){
+  clearInterval(typer);const el=$('msg');
+  if(calm){el.textContent=text;return}
+  const ch=[...text];let i=0;el.textContent='';
+  typer=setInterval(()=>{el.textContent=ch.slice(0,++i).join('');if(i>=ch.length)clearInterval(typer)},60);
+}
+
+/* taps: top star, cat, gifts, tree */
+function hit(px,py,cx,cy){
+  if(py<16&&px>23&&px<41){fireworks();say('ssvpm IngIng');return}
+  if(px>=catX-3&&px<=catX+15&&py>=(jump?40:50)){jump=1;add(cx,cy,5,'heart','#ff8fb8',3);say('เมี้ยว~ สวัสดีปีใหม่!');draw();return}
+  const g=gifts.find(g=>px>=g.a-2&&px<=g.a+g.w+2&&py>=g.b-7&&py<=g.b+g.h+2);
+  if(g){g.open=!g.open;if(g.open){add(cx,cy,10,'heart',null,5);say(g.m)}draw();return}
+  s=(s+1)%3;add(cx,cy,10,'star',null,6);draw();
+}
+c.onclick=e=>{const b=c.getBoundingClientRect();if(e.detail)hit((e.clientX-b.left)/b.width*64,(e.clientY-b.top)/b.height*64,e.clientX,e.clientY)};
+c.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();const b=c.getBoundingClientRect();hit(32,30,b.left+b.width/2,b.top+b.height/2);fireworks(2)}};
+
+/* 8-bit Jingle Bells */
+const N={C:523.25,D:587.33,E:659.25,F:698.46,G:783.99};
+const song='E1 E1 E2 E1 E1 E2 E1 G1 C1 D1 E4 F1 F1 F1 F1 F1 E1 E1 E1 E1 D1 D1 E1 D2 G2 E1 E1 E2 E1 E1 E2 E1 G1 C1 D1 E4 F1 F1 F1 F1 F1 E1 E1 E1 G1 G1 F1 D1 C4'.split(' ');
+let ac,timer;
+function play(){
+  let at=ac.currentTime+.05;
+  for(const n of song){
+    const d=+n[1]*.22,o=ac.createOscillator(),g=ac.createGain();
+    o.type='square';o.frequency.value=N[n[0]];
+    g.gain.setValueAtTime(.05,at);g.gain.exponentialRampToValueAtTime(.001,at+d*.9);
+    o.connect(g).connect(ac.destination);o.start(at);o.stop(at+d);at+=d;
+  }
+  timer=setTimeout(play,(at-ac.currentTime+.6)*1000);
+}
+$('music').onclick=()=>{
+  if(ac){clearTimeout(timer);ac.close();ac=null;$('music').textContent='♪ PLAY MUSIC';return}
+  const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+  ac=new A();play();$('music').textContent='■ STOP MUSIC';
+};
+
+/* countdown to midnight on 1 Jan 2027, viewer's local time */
+const target=new Date(2027,0,1).getTime();
+let done=false,sec=0;
+function count(){
+  const left=Math.floor((target-Date.now())/1000);
+  if(left<0){
+    $('count').textContent='★ HELLO 2027 ★';
+    if(!done){done=true;fireworks(10);say('สวัสดีปี 2027 นะ INGSALANG ♥')}
+    else if(++sec%4==0&&!calm&&!document.hidden)fireworks(2);
+    return;
+  }
+  const p=n=>String(n).padStart(2,'0');
+  $('count').innerHTML='NEW YEAR IN<br>'+Math.floor(left/86400)+'d '+p(Math.floor(left/3600)%24)+':'+p(Math.floor(left/60)%60)+':'+p(left%60);
+}
+say('สุขสันต์วันคริสต์มาสและปีใหม่นะ ลองกดต้นไม้ ดาว แมว และของขวัญดูสิ');
+count();setInterval(count,1000);draw();
+setInterval(()=>{
+  t++;
+  if(!calm){catX=catX>66?-14:catX+1;snow.forEach(p=>{p.y=(p.y+p.v)%64})}else catX=2;
+  if(jump)jump=jump>=10?0:jump+1;
+  draw();
+},180);
+</script>
